@@ -59,7 +59,7 @@ buildDependenciesFromSource: true
 nodeGypRebuild: false
 publish:
   provider: github
-  owner: BP602
+  owner: hypvhz
   repo: KickTalk
   private: false
   releaseType: release

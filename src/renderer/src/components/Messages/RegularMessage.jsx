@@ -116,7 +116,7 @@ const RegularMessage = memo(
             {kickTalkBadges && <KickTalkBadges badges={kickTalkBadges} />}
             {donatorBadges && <KickTalkBadges badges={donatorBadges} />}
             {userStyle?.badge && <StvBadges badge={userStyle?.badge} />}
-            <KickBadges badges={message?.sender?.identity?.badges} subscriberBadges={subscriberBadges} />
+            <KickBadges badges={message?.sender?.identity?.badges} badgesV2={message?.sender?.identity?.badges_v2} subscriberBadges={subscriberBadges} />
           </div>
 
           <button

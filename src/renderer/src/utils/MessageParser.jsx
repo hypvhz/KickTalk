@@ -1,3 +1,4 @@
+import HoverLink from "../components/Cosmetics/HoverLink";
 import React from "react";
 import { kickEmoteRegex, urlRegex, mentionRegex } from "@utils/constants";
 import Emote from "../components/Cosmetics/Emote";
@@ -123,11 +124,7 @@ const rules = [
 
       if (!isIcann || !domain) return url;
 
-      return (
-        <a style={{ color: "#c3d6c9" }} key={`link-${index}`} href={url} target="_blank" rel="noreferrer">
-          {url}
-        </a>
-      );
+      return <HoverLink key={`link-${index}`} url={url} />;
     },
   },
 

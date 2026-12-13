@@ -55,9 +55,9 @@ const Pin = memo(
         </div>
         <div className={clsx("pinnedMessageFooter", isPinnedMessageOpen && "open")}>
           <div className="pinnedMessageFooterContent">
-            <span>Pinned by</span>
-            {pinnedBy?.identity?.badges?.length > 0 && (
-              <KickBadges badges={originalSender?.identity?.badges} subscriberBadges={subscriberBadges} />
+<span>Pinned by</span>
+            {pinnedBy?.identity && (
+              <KickBadges badges={pinnedBy?.identity?.badges} badgesV2={pinnedBy?.identity?.badges_v2} subscriberBadges={subscriberBadges} />
             )}
             <span style={{ color: pinnedBy?.identity?.color }}>{pinnedBy?.message?.sender?.username || pinnedBy?.username}</span>
             <span>at {dayjs(pinDetails?.message?.created_at).format("h:mm A")}</span>

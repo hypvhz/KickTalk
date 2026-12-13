@@ -1,3 +1,4 @@
+import { runChatCommand } from "../../../utils/chatCommands";
 import "../../../assets/styles/components/Chat/Input.scss";
 import clsx from "clsx";
 import {
@@ -1335,17 +1336,20 @@ const ChatInput = memo(
         
         try {
           if (content.startsWith("/")) {
-          const commandParts = content.slice(1).trim().split(" ");
-          const command = commandParts[0];
-          let usernameInput = commandParts[1];
-          if (!usernameInput) return;
-
-          // Strip out the '@' from the username if it exists
-          if (usernameInput.startsWith("@")) {
-            usernameInput = usernameInput.slice(1);
+          const command = content.slice(1).trim().split(" ")[0];
+          const { openUser: usernameInput, message } = await runChatCommand(
+            content,
+            chatroom.slug || chatroom.username,
+            window.app.modActions,
+          );
+          if (message) {
+            useChatStore.getState().addMessage(chatroomId, { id: crypto.randomUUID(), type: "system", content: message, timestamp: new Date().toISOString() });
+            clearDraftMessage(chatroomId);
+            endSpanOk(messageSpan);
+            return;
           }
 
-          if (command) {
+          if (usernameInput) {
             const user = await window.app.kick.getUserChatroomInfo(chatroom.username, usernameInput);
             if (!user?.data?.id) return;
 

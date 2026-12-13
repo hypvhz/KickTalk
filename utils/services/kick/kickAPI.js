@@ -295,6 +295,33 @@ const getUpdateSlowmode = async (channelName, slowmodeOptions, sessionCookie, ki
  *
  */
 
+// Add or remove a channel role (channel owner only). These are the routes kick.com's own site uses.
+const getSetRole = async (channelName, role, username, add, sessionCookie, kickSession) => {
+  const config = {
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${sessionCookie}`,
+      "X-XSRF-TOKEN": kickSession,
+      Cookie: `kick_session=${kickSession}; session_token=${sessionCookie}; XSRF-TOKEN=${kickSession}`,
+    },
+  };
+  let failure;
+  // Kick has used both plural and singular paths.
+  for (const path of [`${role}s`, role]) {
+    const base = `${APIUrl}/api/internal/v1/channels/${encodeURIComponent(channelName)}/community/${path}`;
+    try {
+      const response = add
+        ? await axios.post(base, { username }, config)
+        : await axios.delete(`${base}/${encodeURIComponent(username)}`, config);
+      return response.status;
+    } catch (error) {
+      failure = error;
+      if (![404, 405].includes(error.response?.status)) break;
+    }
+  }
+  throw failure;
+};
+
 // Ban User
 const getBanUser = async (channelName, username, sessionCookie, kickSession) => {
   try {
@@ -828,9 +855,23 @@ const processKickEmotes = (emotes) => {
   );
 };
 
-const getKickEmotes = async (chatroomName) => {
+// Kick only lists account-bound emotes (such as Daily Rewards collectibles) for a signed-in request.
+const getKickEmotes = async (chatroomName, sessionCookie, kickSession) => {
   try {
-    const response = await axios.get(`${APIUrl}/emotes/${chatroomName}`);
+    const url = `${APIUrl}/emotes/${chatroomName}`;
+    let response;
+    if (sessionCookie && kickSession) {
+      response = await axios
+        .get(url, {
+          headers: {
+            Authorization: `Bearer ${sessionCookie}`,
+            "X-XSRF-TOKEN": kickSession,
+            Cookie: `kick_session=${kickSession}; session_token=${sessionCookie}; XSRF-TOKEN=${kickSession}`,
+          },
+        })
+        .catch(() => null); // an expired login still gets the public emotes
+    }
+    response ||= await axios.get(url);
     const processedEmotes = processKickEmotes(response.data);
 
     return processedEmotes;
@@ -839,7 +880,7 @@ const getKickEmotes = async (chatroomName) => {
       const transformedChannelName = chatroomName.replaceAll("_", "-");
 
       if (transformedChannelName !== chatroomName) {
-        return await getKickEmotes(transformedChannelName);
+        return await getKickEmotes(transformedChannelName, sessionCookie, kickSession);
       }
     }
 
@@ -962,6 +1003,7 @@ export {
   // Channel Commands
   getUpdateTitle,
   getClearChatroom,
+  getSetRole,
   getUpdateSlowmode,
 
   // Broadcaster Actions

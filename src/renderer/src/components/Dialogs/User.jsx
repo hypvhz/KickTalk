@@ -15,6 +15,18 @@ const kickTalkBadgeMap = createKickTalkBadgeMap(userKickTalkBadges);
 // TODO: Add Slider/Custom Timeout to UserIcon Dialog
 
 const User = () => {
+  // Dragged by hand: the system drag region left most of the header unresponsive at times.
+  const dragOffset = useRef(null);
+  const startDrag = (e) => {
+    if (e.button !== 0 || e.target.closest("button, a, input, .chatroomBadge")) return;
+    dragOffset.current = { x: e.screenX - window.screenX, y: e.screenY - window.screenY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const moveDrag = (e) => {
+    if (!dragOffset.current) return;
+    window.app.userDialog.move(e.screenX - dragOffset.current.x, e.screenY - dragOffset.current.y);
+  };
+  const endDrag = () => (dragOffset.current = null);
   const [dialogData, setDialogData] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [userLogs, setUserLogs] = useState([]);
@@ -163,11 +175,18 @@ const User = () => {
   };
 
   const userBadges = dialogData?.sender?.identity?.badges || [];
+  const userBadgesV2 = dialogData?.sender?.identity?.badges_v2 || [];
 
   return (
     <TooltipProvider>
-      <div className="dialogWrapper">
-        <div className="dialogHeader">
+      <div className="dialogWrapper" style={{ WebkitAppRegion: "no-drag" }}>
+        <div
+          className="dialogHeader"
+          style={{ WebkitAppRegion: "no-drag", cursor: "move", userSelect: "none" }}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onLostPointerCapture={endDrag}>
           <div className="dialogHeaderUser">
             <div className="dialogHeaderUserImage">
               <ImageWithFallback
@@ -178,14 +197,15 @@ const User = () => {
             <div className="dialogHeaderUserInfo">
               <div className="dialogHeaderUserInfoProfile">
                 <h1>{dialogData?.sender?.username || "N/A"}</h1>
-                {(userBadges?.length > 0 || dialogData?.userStyle?.badge) && (
+                {(userBadges?.length > 0 || userBadgesV2.length > 0 || dialogData?.userStyle?.badge) && (
                   <div className="dialogHeaderUserBadges">
                     {dialogData?.userStyle?.badge && (
                       <StvBadges badge={dialogData?.userStyle?.badge} className="dialogHeaderUserBadges" tooltip={false} />
                     )}
-                    {userBadges?.length > 0 && (
+                    {(userBadges?.length > 0 || userBadgesV2.length > 0) && (
                       <KickBadges
                         badges={userBadges}
+                        badgesV2={userBadgesV2}
                         subscriberBadges={dialogData?.subscriberBadges}
                         tooltip={false}
                         className="dialogHeaderUserBadges"

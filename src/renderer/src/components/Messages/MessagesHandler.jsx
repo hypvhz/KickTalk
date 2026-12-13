@@ -244,6 +244,7 @@ const MessagesHandler = memo(
     useEffect(() => {
       if (virtuosoRef.current && atBottom) {
         setTimeout(() => {
+          if (pausedRef.current) return;
           virtuosoRef.current?.scrollToIndex({
             index: filteredMessages.length - 1,
             align: "start",
@@ -253,21 +254,49 @@ const MessagesHandler = memo(
       }
     }, [filteredMessages, atBottom]);
 
+    // Pause on the first upward input. A ref lets followOutput see it before React re-renders.
+    const pausedRef = useRef(isPaused);
+    pausedRef.current = isPaused;
+    const lastScrollTop = useRef(0);
+    const dragging = useRef(false);
+
+    const setPaused = useCallback(
+      (paused) => {
+        if (pausedRef.current === paused) return;
+        pausedRef.current = paused;
+        setIsPaused(paused);
+        setAtBottom(!paused);
+        useChatStore.getState().handleChatroomPause(chatroomId, paused);
+      },
+      [chatroomId],
+    );
+
     const handleScroll = useCallback(
       (e) => {
         if (!e?.target) return;
         const { scrollHeight, scrollTop, clientHeight } = e.target;
-        const isNearBottom = scrollHeight - scrollTop - clientHeight < 250;
+        const gap = scrollHeight - scrollTop - clientHeight;
+        const previous = lastScrollTop.current;
+        lastScrollTop.current = scrollTop;
 
-        setAtBottom(isNearBottom);
-
-        if (isNearBottom !== !isPaused) {
-          setIsPaused(!isNearBottom);
-          useChatStore.getState().handleChatroomPause(chatroomId, !isNearBottom);
+        if (pausedRef.current) {
+          // Resume only when the user scrolls back down to the bottom.
+          if (scrollTop > previous && gap < 30) setPaused(false);
+        } else if (gap >= 250 || (dragging.current && scrollTop < previous)) {
+          setPaused(true);
         }
       },
-      [chatroomId, isPaused],
+      [setPaused],
     );
+
+    const handleWheel = (e) => {
+      if (e.deltaY < 0 && lastScrollTop.current > 0) setPaused(true);
+    };
+
+    const handlePointerDown = () => {
+      dragging.current = true;
+      window.addEventListener("pointerup", () => (dragging.current = false), { once: true });
+    };
 
     const togglePause = () => {
       const newPausedState = !isPaused;
@@ -356,7 +385,10 @@ const MessagesHandler = memo(
     );
 
     return (
-      <div className="chatContainer" style={{ height: "100%", flex: 1 }} ref={chatContainerRef} data-chatroom-id={chatroomId}>
+      <div className="chatContainer" style={{ height: "100%", flex: 1 }} ref={chatContainerRef}
+        data-chatroom-id={chatroomId}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}>
         <Virtuoso
           ref={virtuosoRef}
           className="chatMessageScroller"
@@ -364,7 +396,7 @@ const MessagesHandler = memo(
           itemContent={itemContent}
           computeItemKey={computeItemKey}
           onScroll={handleScroll}
-          followOutput={isPaused ? false : "smooth"}
+          followOutput={() => (pausedRef.current ? false : "auto")}
           initialTopMostItemIndex={filteredMessages?.length - 1}
           atBottomThreshold={100}
           overscan={8}
@@ -380,7 +412,7 @@ const MessagesHandler = memo(
           }}
         />
 
-        {!atBottom && (
+        {isPaused && (
           <div className="scrollToBottomBtn" onClick={togglePause}>
             Scroll To Bottom
             <MouseScroll weight="fill" size={24} aria-label="MouseScroll To Bottom" />

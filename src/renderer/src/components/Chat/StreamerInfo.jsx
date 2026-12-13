@@ -3,7 +3,10 @@ import { useShallow } from "zustand/shallow";
 import clsx from "clsx";
 import useChatStore from "../../providers/ChatProvider";
 import { useAllStvEmotes } from "./hooks/useAllStvEmotes";
-import { PushPinIcon, UserIcon, Sword, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
+import PushPin from "../../assets/icons/push-pin-fill.svg?asset";
+import UserFill from "../../assets/icons/user-fill.svg?asset";
+import SwordFill from "../../assets/icons/sword-fill.svg?asset";
 // import PollIcon from "../../assets/icons/poll-fill.svg?asset";
 import Pin from "./Pin";
 // import Poll from "./Poll";
@@ -149,7 +152,7 @@ const StreamerInfo = memo(
                     disabled: !settings?.moderation?.quickModTools,
                   })}
                   onClick={handleToggleModMode}>
-                  <Sword size={20} aria-label="Moderator" />
+                  <img src={SwordFill} width={20} height={20} alt="Moderator" />
                 </button>
               )}
 
@@ -159,7 +162,7 @@ const StreamerInfo = memo(
                 <button
                   className={clsx("pinnedMessageBtn", pinDetails && "show", showPinnedMessage && "open")}
                   onClick={() => setShowPinnedMessage(!showPinnedMessage)}>
-                  <PushPinIcon size={20} aria-label="Pin Message" />
+                  <img src={PushPin} width={20} height={20} alt="Pin Message" />
                 </button>
               )}
 
@@ -286,7 +289,7 @@ const ChattersBtn = memo(
 
     return (
       <button onClick={handleChattersBtn} className="chattersBtn">
-        <UserIcon size={20} aria-label="Chatters" />
+        <img src={UserFill} width={20} height={20} alt="Chatters" />
       </button>
     );
   },

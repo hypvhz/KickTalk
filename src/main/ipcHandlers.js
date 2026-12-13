@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "child_process";
 import { join, basename } from "path";
 import { pathToFileURL } from "node:url";
 import { forwardReplyOpen } from "./replyOpen";
+import { getLinkPreview } from "./services/linkPreview";
 import { createLiveNotifier } from "./services/liveNotification.cjs";
 import { buildStreamlinkArgs } from "./services/streamlinkArgs.cjs";
 import { telemetryHealth, configurationReason } from "./services/telemetryHealth.cjs";
@@ -34,6 +35,7 @@ export function registerMainIpcHandlers({
   Tray,
   dialog,
   ipcMain,
+  net,
   screen,
   session,
   shell,
@@ -74,6 +76,8 @@ export function registerMainIpcHandlers({
     requireMainRendererSender(event);
     return kickRealtime.setRooms(rooms);
   });
+  ipcMain.handle("linkPreview:get", (_event, url) => getLinkPreview(url, (target, options) => net.fetch(target, options)).catch(() => null));
+
   ipcMain.handle("kick:realtime:retry", (event, roomId) => {
     requireMainRendererSender(event);
     return kickRealtime.retry(roomId);
@@ -1276,6 +1280,12 @@ export function registerMainIpcHandlers({
       userDialog = null;
       metrics.decrementOpenWindows();
     });
+  });
+
+  ipcMain.on("userDialog:move", (e, { x, y }) => {
+    if (!userDialog || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    // Keep the size fixed: moving alone can grow a frameless window on scaled Windows displays.
+    userDialog.setBounds({ x: Math.round(x), y: Math.round(y), width: 600, height: 600 });
   });
 
   ipcMain.handle("userDialog:pin", async (e, forcePinState) => {

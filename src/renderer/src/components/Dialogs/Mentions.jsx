@@ -159,8 +159,11 @@ const Mentions = ({ setActiveChatroom, chatroomId, showCloseButton = false, onCl
                   </div>
 
                   <div className="mentionMessage">
-                    {mention?.message?.sender?.identity?.badges?.length > 0 && (
-                      <KickBadges badges={mention?.message?.sender?.identity?.badges} />
+                    {mention?.message?.sender?.identity && (
+                      <KickBadges
+                        badges={mention?.message?.sender?.identity?.badges}
+                        badgesV2={mention?.message?.sender?.identity?.badges_v2}
+                      />
                     )}
                     <span className="mentionSender" style={{ color: mention?.message?.sender?.identity?.color }}>
                       {mention?.message?.sender?.username}:{" "}

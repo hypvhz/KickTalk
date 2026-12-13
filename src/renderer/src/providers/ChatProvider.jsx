@@ -1162,6 +1162,7 @@ const useChatStore = create((set, get) => ({
               const supportMessage = {
                 id: parsedEvent?.id || crypto.randomUUID(),
                 type: "subscription",
+                receivedAt: Date.now(),
                 chatroom_id: chatroomId,
                 timestamp: parsedEvent?.created_at || new Date().toISOString(),
                 sender: parsedEvent?.sender,
@@ -3422,6 +3423,7 @@ const useChatStore = create((set, get) => ({
     const supportMessage = {
       id: parsedEvent?.id || crypto.randomUUID(),
       type: "subscription",
+      receivedAt: Date.now(),
       chatroom_id: chatroomId,
       timestamp: new Date().toISOString(),
       sender: { username: parsedEvent?.username },
@@ -3470,6 +3472,7 @@ const useChatStore = create((set, get) => ({
     const supportMessage = {
       id: parsedEvent?.id || crypto.randomUUID(),
       type: "subscription",
+      receivedAt: Date.now(),
       chatroom_id: chatroomId,
       timestamp: new Date().toISOString(),
       sender: { username: parsedEvent?.username },
@@ -3575,6 +3578,7 @@ const useChatStore = create((set, get) => ({
     const supportMessage = {
       id: parsedEvent?.id || crypto.randomUUID(),
       type: "subscription",
+      receivedAt: Date.now(),
       chatroom_id: chatroomId,
       timestamp: new Date().toISOString(),
       sender: { username: parsedEvent?.gifter_username },
@@ -3617,6 +3621,7 @@ const useChatStore = create((set, get) => ({
     const supportMessage = {
       id: parsedEvent?.id || crypto.randomUUID(),
       type: "subscription",
+      receivedAt: Date.now(),
       chatroom_id: chatroomId,
       timestamp: new Date().toISOString(),
       sender: { username: parsedEvent?.gifter_username },

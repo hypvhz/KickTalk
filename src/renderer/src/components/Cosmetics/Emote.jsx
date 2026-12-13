@@ -118,14 +118,12 @@ const Emote = memo(({ emote, overlaidEmotes = [], scale = 1, type }) => {
             file={emote.file}
             responsive={type === "stv"}
             alt={name}
-            loading="lazy"
-            fetchpriority="low"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
             onLoad={handleImageLoad}
             onError={handleImageError}
             style={{
-              opacity: loadState === 'loaded' ? 1 : 0,
-              transition: 'opacity 0.2s ease-in-out'
+              opacity: loadState === 'error' ? 0 : 1
             }}
           />
         </div>
@@ -139,8 +137,8 @@ const Emote = memo(({ emote, overlaidEmotes = [], scale = 1, type }) => {
               id={overlaidEmote.id}
               file={overlaidEmote.file}
               alt={` ${overlaidEmote.name}`}
-              loading="lazy"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
             />
           </div>
         ))}

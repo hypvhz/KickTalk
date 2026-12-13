@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { userKickTalkBadges } from "@utils/kickTalkBadges";
 import ChatInput from "./Input";
 import useChatStore from "../../providers/ChatProvider";
@@ -10,7 +10,34 @@ import { ComposerIdentityContext } from "./composerIdentity";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import StreamerInfo from "./StreamerInfo";
+import SubBanner from "./SubBanner";
 dayjs.extend(relativeTime);
+
+// Tabs kept rendered, so switching back shows the list as it was instead of rebuilding it.
+const KEPT_ROOMS = 4;
+
+const RoomMessages = ({ chatroomId, kickUsername, kickId, settings }) => {
+  const chatroom = useChatStore((state) => state.chatrooms.find((room) => room.id === chatroomId));
+  const messages = useChatStore(useShallow((state) => state.messages[chatroomId] || []));
+  const donators = useChatStore(useShallow((state) => state.donators));
+  const allStvEmotes = useAllStvEmotes(chatroomId);
+
+  return (
+    <MessagesHandler
+      messages={messages}
+      chatroomId={chatroomId}
+      slug={chatroom?.slug}
+      allStvEmotes={allStvEmotes}
+      subscriberBadges={chatroom?.streamerData?.subscriber_badges || []}
+      kickTalkBadges={userKickTalkBadges}
+      userChatroomInfo={chatroom?.userChatroomInfo}
+      username={kickUsername}
+      userId={kickId}
+      settings={settings}
+      donators={donators}
+    />
+  );
+};
 
 const Chat = ({ chatroomId, composerId, kickUsername, kickId, settings, updateSettings, showCloseButton, onClose }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -20,6 +47,15 @@ const Chat = ({ chatroomId, composerId, kickUsername, kickId, settings, updateSe
 
   const markChatroomMessagesAsRead = useChatStore((state) => state.markChatroomMessagesAsRead);
   const donators = useChatStore(useShallow((state) => state.donators));
+
+  const roomIds = useChatStore(useShallow((state) => state.chatrooms.map((room) => room.id)));
+  const recentRooms = useRef([]);
+  recentRooms.current = [chatroomId, ...recentRooms.current.filter((id) => id !== chatroomId && roomIds.includes(id))].slice(
+    0,
+    KEPT_ROOMS,
+  );
+  // Stable order: moving a list in the DOM would lose its scroll position.
+  const openedRooms = [...recentRooms.current].sort((a, b) => String(a).localeCompare(String(b)));
 
   // Mark all messages as read when this chatroom becomes active
   useEffect(() => {
@@ -78,22 +114,25 @@ const Chat = ({ chatroomId, composerId, kickUsername, kickId, settings, updateSe
         onClose={onClose}
       />
 
-      <div className="chatBody">
+      <div className="chatBody" style={{ position: "relative", minHeight: 0 }}>
         <ComposerIdentityContext.Provider value={composerId}>
-          <MessagesHandler
-            messages={messages}
-            chatroomId={chatroomId}
-            slug={chatroom?.slug}
-            allStvEmotes={allStvEmotes}
-            subscriberBadges={subscriberBadges}
-            kickTalkBadges={userKickTalkBadges}
-            userChatroomInfo={chatroom?.userChatroomInfo}
-            username={kickUsername}
-            userId={kickId}
-            settings={settings}
-            donators={donators}
-          />
+          {openedRooms.map((id) => (
+            <div
+              key={id}
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                flexDirection: "column",
+                visibility: id === chatroomId ? "visible" : "hidden",
+                opacity: id === chatroomId ? 1 : 0,
+                pointerEvents: id === chatroomId ? "auto" : "none",
+              }}>
+              <RoomMessages chatroomId={id} kickUsername={kickUsername} kickId={kickId} settings={settings} />
+            </div>
+          ))}
         </ComposerIdentityContext.Provider>
+        <SubBanner key={chatroomId} messages={messages} />
       </div>
       <div className="chatBoxContainer">
         <ChatInput chatroomId={chatroomId} composerId={composerId} settings={settings} />

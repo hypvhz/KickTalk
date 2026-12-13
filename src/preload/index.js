@@ -32,6 +32,7 @@ import {
 
   getUpdateTitle,
   getClearChatroom,
+  getSetRole,
 } from "../../utils/services/kick/kickAPI";
 import { getUserStvProfile, getChannelEmotes, getChannelEmotesResult } from "../../utils/services/seventv/stvAPI";
 
@@ -82,6 +83,10 @@ const authSession = {
   token: retrieveToken("SESSION_TOKEN"),
   session: retrieveToken("KICK_SESSION"),
 };
+
+// Signed-in requests also return account-bound emotes such as collectibles.
+const loadKickEmotes = (slug) =>
+  authSession.token && authSession.session ? getKickEmotes(slug, authSession.token, authSession.session) : getKickEmotes(slug);
 
 // Validate Session Token by Fetching User Data
 const validateSessionToken = async () => {
@@ -396,6 +401,10 @@ if (process.contextIsolated) {
         close: () => ipcRenderer.invoke("authDialog:close"),
       },
 
+      linkPreview: {
+        get: (url) => ipcRenderer.invoke("linkPreview:get", url),
+      },
+
       userDialog: {
         open: (data) => ipcRenderer.invoke("userDialog:open", { data }),
         close: () => ipcRenderer.send("userDialog:close"),
@@ -452,6 +461,9 @@ if (process.contextIsolated) {
       },
 
       modActions: {
+        getClearChatroom: (channelName) => withAuth((token, session) => getClearChatroom(channelName, token, session)),
+        setRole: (channelName, role, username, add) =>
+          withAuth((token, session) => getSetRole(channelName, role, username, add, token, session)),
         getBanUser: (channelName, username) => withAuth((token, session) => getBanUser(channelName, username, token, session)),
         getUnbanUser: (channelName, username) =>
           withAuth((token, session) => getUnbanUser(channelName, username, token, session)),
@@ -540,7 +552,7 @@ if (process.contextIsolated) {
           },
         },
         initialLoad: {
-          channelEmotes: (slug) => initialLoadResult(() => getKickEmotes(slug)),
+          channelEmotes: (slug) => initialLoadResult(() => loadKickEmotes(slug)),
           channel7tvEmotes: async (userId) => {
             let emotes;
             let hasProducerFailure = false;
@@ -583,7 +595,7 @@ if (process.contextIsolated) {
             return null;
           }
         },
-        getEmotes: (chatroomName) => getKickEmotes(chatroomName),
+        getEmotes: (chatroomName) => loadKickEmotes(chatroomName),
         getSelfChatroomInfo: async (chatroomName) => {
           const response = await withAuth((token, session) => getSelfChatroomInfo(chatroomName, token, session));
           return sanitizeAxiosResponse(response);

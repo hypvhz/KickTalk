@@ -46,7 +46,7 @@ try {
   }
 } catch {}
 
-const { app, shell, BrowserWindow, ipcMain, screen, session, Tray, Menu, dialog, Notification } = require("electron");
+const { app, shell, BrowserWindow, ipcMain, screen, session, Tray, Menu, dialog, Notification, net } = require("electron");
 import { KickRealtimeController } from "./services/kickRealtime.cjs";
 import { createKickRealtimeTelemetry } from "./services/kickRealtimeTelemetry.cjs";
 import { createRuntimeTelemetry } from "./services/runtimeTelemetry.cjs";
@@ -366,6 +366,7 @@ mainIpc = registerMainIpcHandlers({
   Tray,
   dialog,
   ipcMain,
+  net,
   screen,
   session,
   shell,
